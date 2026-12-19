@@ -1,123 +1,80 @@
-<h1 align="center">
-  <a href="https://wacht.dev" style="text-decoration:none;">Wacht Platform</a>
-</h1>
+# Momken Platform
 
-<p align="center">
-  <strong>The open-source identity, access, and agent runtime backend for modern SaaS.</strong>
-</p>
+**The open-source foundation for Momken identity, access, integrations, and agent services.**
 
-<p align="center">
-  <a href="https://github.com/wacht-platform/platform-api/blob/main/LICENSE.md">
-    <img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0-blue?style=flat-square" />
-  </a>
-  <img alt="Status" src="https://img.shields.io/badge/status-public%20beta-blue?style=flat-square" />
-  <img alt="Built with Rust" src="https://img.shields.io/badge/built%20with-rust-orange?style=flat-square" />
-</p>
+Momken Platform is an independently maintained Momken-branded distribution derived from [Wacht Platform](https://github.com/wacht-platform/platform). This repository preserves the upstream Rust backend architecture and Git history while the Momken adaptation is developed.
 
-<p align="center">
-  <a href="https://wacht.dev">Website</a> ·
-  <a href="https://wacht.dev/docs">Docs</a> ·
-  <a href="https://github.com/wacht-platform/platform-api/issues">Issues</a> ·
-  <a href="https://wacht.dev/changelog">Changelog</a>
-</p>
+> **Project status:** Adaptation in progress. The upstream Wacht components are being evaluated and rebranded; this repository is not yet a production-ready Momken release.
 
----
+## Scope
 
-## Overview
+The first phase focuses on delivering the existing Wacht platform capabilities under the Momken identity, without adding future Momken services prematurely:
 
-Wacht Platform is the backend that powers [Wacht](https://wacht.dev) — a programmable
-identity, access, and agent platform for B2B and SaaS products. It exposes the control plane,
-authentication runtime, integration surface, and the agent execution engine that applications
-build on top of.
+- Multi-tenant authentication, sessions, MFA, and deployment-scoped policies.
+- Organizations, workspaces, roles, permissions, and machine authorization.
+- API keys, OAuth provider and relay flows, and external integrations.
+- Webhooks, asynchronous workers, retries, notifications, and usage operations.
+- Agent definitions, tools, scheduling, approvals, run history, and sandbox orchestration.
+- Operator console and customer-facing identity/runtime surfaces.
 
-It is designed for teams that treat identity, authorization, and AI workflows as first-class
-product surfaces rather than commodity infrastructure.
+## Momken component repositories
 
-## Capabilities
+The upstream project separates its backend, operator console, customer API, and client libraries. Momken is preserving those boundaries rather than forcing unrelated runtimes into one codebase.
 
-- **Multi-tenant authentication.** Sign-in, sign-up, MFA, sessions, and deployment-scoped policies.
-- **B2B access model.** Organizations, workspaces, roles, and a permission catalog suitable for
-  customer-facing admin UIs.
-- **Machine and user authorization.** Token issuance, API keys, scoped credentials, and
-  authorization decisions for both human and service callers.
-- **OAuth and integrations.** First-party OAuth provider plus relay flows for external services.
-- **Event-driven operations.** Webhooks, async workers, retries, notifications, usage metering,
-  and billing hooks.
-- **Agent runtime.** A first-class engine for long-running, tool-using agents with sandboxed
-  execution, scheduled work, and human-in-the-loop approvals.
+| Component | Momken repository | Upstream |
+| --- | --- | --- |
+| Rust control plane, gateway, agent engine, worker, OAuth relay | [Momken-Platform](https://github.com/dawoodalbarakani/Momken-Platform) | [wacht-platform/platform](https://github.com/wacht-platform/platform) |
+| Operator console (React + Vite) | [Momken-Console](https://github.com/dawoodalbarakani/Momken-Console) | [wacht-platform/console](https://github.com/wacht-platform/console) |
+| Customer-facing runtime API (Go + Fiber) | [Momken-Frontend-API](https://github.com/dawoodalbarakani/Momken-Frontend-API) | [wacht-platform/frontend-api](https://github.com/wacht-platform/frontend-api) |
+| Account portal | [Momken-Account-Portal](https://github.com/dawoodalbarakani/Momken-Account-Portal) | [wacht-platform/account-portal](https://github.com/wacht-platform/account-portal) |
+| React client SDK | [Momken-React-SDK](https://github.com/dawoodalbarakani/Momken-React-SDK) | [wacht-platform/react-sdk](https://github.com/wacht-platform/react-sdk) |
+| Sandbox NATS client and protocol | [Momken-Sandbox-Client](https://github.com/dawoodalbarakani/Momken-Sandbox-Client) | [wacht-platform/sandbox-client](https://github.com/wacht-platform/sandbox-client) |
 
-## Architecture
+The sandbox daemon source is not included in these repositories and must be assessed separately before sandbox execution is enabled.
 
-The system is organized into four planes:
+## Technology and architecture
 
-| Plane          | Responsibility                                                            |
-| -------------- | ------------------------------------------------------------------------- |
-| Control plane  | Configure deployments, policies, auth factors, and access models.         |
-| Runtime plane  | Execute sign-in/sign-up flows and authorization decisions at request time.|
-| Integration    | OAuth providers, webhooks, and external service connectors.               |
-| Operations     | Background workers, retries, notifications, usage and billing pipelines.  |
+This repository retains the upstream Rust Cargo workspace and service boundaries. The associated Momken components retain their own upstream technologies:
 
-This repository is the backend for those four planes. It is consumed by:
+- **Core platform:** Rust workspace, PostgreSQL, and NATS.
+- **Operator console:** React + Vite.
+- **Customer runtime API:** Go, Fiber, PostgreSQL, and Redis.
+- **Client SDK:** TypeScript/React packages.
+- **Sandbox protocol:** Rust crate and NATS request/reply.
 
-- **`console`** — operator UI for managing platform configuration.
-- **`frontend-api`** — end-user authentication flows embedded in application frontends.
+The platform remains organized around control-plane, runtime, integration, and operations responsibilities. New Momken services can be added later as separate modules or components without expanding this initial scope.
 
-## Repository Layout
+## Repository layout
 
 ```
-platform/        HTTP entrypoints (console-api, frontend-api, oauth-relay)
 agent-engine/    Agent execution runtime, planner, tool dispatch
-worker/          Background job runner (webhooks, retries, schedules)
-commands/        Write-side handlers (CQRS-style commands)
-queries/         Read-side projections and query handlers
+commands/        Write-side handlers
+common/          Shared utilities, telemetry, errors, and configuration
+dto/             Shared wire types
 models/          Domain models and persistence types
-dto/             Wire types shared across services
-templatekit/     Prompt and template assets for the agent engine
-common/          Shared utilities (telemetry, error, config)
 oauth-relay/     OAuth relay service
-scripts/         Operational and developer scripts
+platform/        HTTP APIs: backend, console, machine, OAuth, and gateway
+queries/         Read-side projections and query handlers
+templatekit/     Agent prompts and templates
+worker/          Background jobs, retries, and scheduled work
 ```
 
-## Quickstart
+## Development
 
 Requirements: a recent stable Rust toolchain, PostgreSQL, and NATS.
 
 ```bash
-# Verify the workspace builds
 cargo check --workspace
-
-# Run the console API
 CONSOLE_API_PORT=3001 cargo run -p platform --bin console-api
-
-# Run the background worker
 cargo run -p platform-worker --bin worker
 ```
 
-See the [documentation](https://wacht.dev/docs) for environment variables, schema migrations,
-and deployment guidance.
+See the source code and upstream documentation for service-specific configuration and migrations. Deployment configuration for Momken Development will be documented as it is validated.
 
-## Status
+## Upstream attribution and license
 
-Wacht Platform is in **public beta**. The HTTP surface and data model are stabilizing;
-breaking changes are documented in the changelog. Production usage is supported with the
-expectations typical of a beta release.
+This project is derived from **Wacht Platform**. The upstream copyright, license, attribution, and warranty notices are retained. Modifications made for Momken will be identified in the relevant files and releases.
 
-## Contributing
+Licensed under the **GNU Affero General Public License v3.0 only (AGPL-3.0-only)**. See [LICENSE.md](./LICENSE.md).
 
-We're not accepting pull requests yet — the contribution process isn't set up. Forks,
-self-hosting, and any other use the AGPL-3.0 allows are welcome. Self-hosting documentation
-is still in progress.
-
-## Support
-
-- Product and integration docs: [wacht.dev/docs](https://wacht.dev/docs).
-- Direct assistance: [engineering@intellinesia.com](mailto:engineering@intellinesia.com).
-
-## License
-
-Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only).
-See [LICENSE.md](./LICENSE.md) for the full text.
-
----
-
-<sub>* This README was AI-generated.</sub>
+Because this is a network application, deployments of modified versions must provide users interacting with the service remotely an opportunity to obtain the Corresponding Source as required by AGPL-3.0 section 13. This repository is the public source location for this Momken-derived backend.
